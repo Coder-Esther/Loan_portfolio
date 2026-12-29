@@ -1,14 +1,11 @@
 -- Cohorts: loans grouped by the month they were issued, compared at the same age.
 -- Age = days since issue. Loans are due at age 30, so age 60 is 30 days past due.
 
-CREATE OR REPLACE TABLE cohorts AS
+-- Each loan at each age. Also used by the Power BI export.
+CREATE OR REPLACE VIEW loan_state_at_age AS
 
 WITH ages AS (
     SELECT UNNEST([30, 60, 90, 120, 150]) AS age_days
-),
-
-last_day AS (
-    SELECT MAX(paid_at)::DATE AS last_date FROM repayments
 ),
 
 loan_ages AS (
@@ -22,24 +19,29 @@ loan_ages AS (
         l.issued_at::DATE + a.age_days AS date_at_age
     FROM loans AS l
     CROSS JOIN ages AS a
-),
+)
 
-state_at_age AS (
-    -- Repayments up to that age. GROUP BY brings it back to one row per loan per age.
-    SELECT
-        g.loan_id,
-        g.cohort_month,
-        g.segment,
-        g.loan_value,
-        g.age_days,
-        g.date_at_age,
-        COALESCE(SUM(r.repaid_amount), 0)          AS repaid_amount,
-        COALESCE(BOOL_OR(r.is_final_payment), FALSE) AS is_closed
-    FROM loan_ages AS g
-    LEFT JOIN repayments AS r
-        ON r.loan_id = g.loan_id
-       AND r.paid_at::DATE <= g.date_at_age
-    GROUP BY ALL
+-- Repayments up to that age. GROUP BY brings it back to one row per loan per age.
+SELECT
+    g.loan_id,
+    g.cohort_month,
+    g.segment,
+    g.loan_value,
+    g.age_days,
+    g.date_at_age,
+    COALESCE(SUM(r.repaid_amount), 0)          AS repaid_amount,
+    COALESCE(BOOL_OR(r.is_final_payment), FALSE) AS is_closed
+FROM loan_ages AS g
+LEFT JOIN repayments AS r
+    ON r.loan_id = g.loan_id
+   AND r.paid_at::DATE <= g.date_at_age
+GROUP BY ALL;
+
+
+CREATE OR REPLACE TABLE cohorts AS
+
+WITH last_day AS (
+    SELECT MAX(paid_at)::DATE AS last_date FROM repayments
 ),
 
 cohort_sums AS (
@@ -55,7 +57,7 @@ cohort_sums AS (
                  ELSE GREATEST(0, loan_value - repaid_amount) END) AS open_value_low,
         -- A cohort can be judged only when its NEWEST loan has reached this age
         MAX(date_at_age) <= (SELECT last_date FROM last_day)     AS is_old_enough
-    FROM state_at_age
+    FROM loan_state_at_age
     GROUP BY GROUPING SETS (
         (cohort_month, age_days),
         (cohort_month, age_days, segment)

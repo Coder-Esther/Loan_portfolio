@@ -1,0 +1,177 @@
+// DAX measures. In Power BI: Modeling > New measure, then paste one measure at a time.
+// Format: rates as percentages with 1 decimal, amounts as whole numbers with commas.
+// Check every measure against the check figures in powerbi/README.md.
+
+
+// ---------- 1. OVERVIEW ----------
+
+Applications = COUNTROWS ( fact_applications )
+
+Loans = SUM ( fact_applications[is_loan] )
+
+Approval Rate = DIVIDE ( [Loans], [Applications] )
+
+Value Issued = SUM ( fact_applications[loan_value] )
+
+Average Loan = DIVIDE ( [Value Issued], [Loans] )
+
+Median Loan = MEDIAN ( fact_applications[loan_value] )
+
+Borrowers =
+CALCULATE (
+    DISTINCTCOUNT ( fact_applications[customer_id] ),
+    fact_applications[is_loan] = 1
+)
+
+Repeat Borrowers =
+CALCULATE (
+    [Borrowers],
+    dim_customer[customer_type] = "repeat borrower"
+)
+
+On-Time Rate = DIVIDE ( SUM ( fact_applications[is_on_time] ), [Loans] )
+
+On-Time Rate by Value =
+DIVIDE (
+    CALCULATE ( [Value Issued], fact_applications[is_on_time] = 1 ),
+    [Value Issued]
+)
+
+
+// ---------- 2. PORTFOLIO AT RISK ----------
+// A balance is a photo of one day. Adding up month ends would count the same loan
+// many times, so every balance measure uses ONE date: the latest one selected.
+
+As-of Date = MAX ( dim_snapshot_date[as_of_date] )
+
+Outstanding Low =
+VAR _Date = [As-of Date]
+RETURN
+    CALCULATE (
+        SUM ( fact_loan_snapshots[outstanding_low] ),
+        dim_snapshot_date[as_of_date] = _Date
+    )
+
+Outstanding High =
+VAR _Date = [As-of Date]
+RETURN
+    CALCULATE (
+        SUM ( fact_loan_snapshots[outstanding_high] ),
+        dim_snapshot_date[as_of_date] = _Date
+    )
+
+Open Loans =
+VAR _Date = [As-of Date]
+RETURN
+    CALCULATE (
+        COUNTROWS ( fact_loan_snapshots ),
+        dim_snapshot_date[as_of_date] = _Date
+    )
+
+// "+ 0" shows 0% when no loan is late, instead of a gap in the chart.
+// The IF keeps it empty when there are no open loans at all.
+
+PAR1 Low =
+VAR _Late = CALCULATE ( [Outstanding Low], fact_loan_snapshots[days_past_due] >= 1 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding Low] ), DIVIDE ( _Late + 0, [Outstanding Low] ) )
+
+PAR1 High =
+VAR _Late = CALCULATE ( [Outstanding High], fact_loan_snapshots[days_past_due] >= 1 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding High] ), DIVIDE ( _Late + 0, [Outstanding High] ) )
+
+PAR30 Low =
+VAR _Late = CALCULATE ( [Outstanding Low], fact_loan_snapshots[days_past_due] > 30 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding Low] ), DIVIDE ( _Late + 0, [Outstanding Low] ) )
+
+PAR30 High =
+VAR _Late = CALCULATE ( [Outstanding High], fact_loan_snapshots[days_past_due] > 30 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding High] ), DIVIDE ( _Late + 0, [Outstanding High] ) )
+
+PAR90 Low =
+VAR _Late = CALCULATE ( [Outstanding Low], fact_loan_snapshots[days_past_due] > 90 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding Low] ), DIVIDE ( _Late + 0, [Outstanding Low] ) )
+
+PAR90 High =
+VAR _Late = CALCULATE ( [Outstanding High], fact_loan_snapshots[days_past_due] > 90 )
+RETURN
+    IF ( NOT ISBLANK ( [Outstanding High] ), DIVIDE ( _Late + 0, [Outstanding High] ) )
+
+
+// ---------- 3. COHORTS ----------
+// is_old_enough = 0 means the cohort is too recent to judge at that age, so the cell stays empty.
+
+Cohort Loans = DISTINCTCOUNT ( fact_loan_ages[loan_id] )
+
+Cohort Open Share =
+IF (
+    MIN ( fact_loan_ages[is_old_enough] ) = 1,
+    DIVIDE ( SUM ( fact_loan_ages[is_open] ), COUNTROWS ( fact_loan_ages ) )
+)
+
+Cohort Unpaid Value Low =
+IF (
+    MIN ( fact_loan_ages[is_old_enough] ) = 1,
+    DIVIDE ( SUM ( fact_loan_ages[unpaid_low] ), SUM ( fact_loan_ages[loan_value] ) )
+)
+
+Cohort Unpaid Value High =
+IF (
+    MIN ( fact_loan_ages[is_old_enough] ) = 1,
+    DIVIDE ( SUM ( fact_loan_ages[unpaid_high] ), SUM ( fact_loan_ages[loan_value] ) )
+)
+
+
+// ---------- 4. COLLECTIONS ----------
+
+Overdue Loans = CALCULATE ( [Open Loans], fact_loan_snapshots[days_past_due] >= 1 )
+
+Overdue Low = CALCULATE ( [Outstanding Low], fact_loan_snapshots[days_past_due] >= 1 )
+
+Overdue High = CALCULATE ( [Outstanding High], fact_loan_snapshots[days_past_due] >= 1 )
+
+Overdue Customers =
+VAR _Date = [As-of Date]
+RETURN
+    CALCULATE (
+        DISTINCTCOUNT ( fact_loan_snapshots[customer_id] ),
+        dim_snapshot_date[as_of_date] = _Date,
+        fact_loan_snapshots[days_past_due] >= 1
+    )
+
+// Works out each DPD group on its own (balance x assumed rate), then adds them up.
+// Uses the scenario picked in the slicer, or "middle" if none or several are picked.
+
+Provision Low =
+VAR _Scenario = SELECTEDVALUE ( provision_rates[scenario], "middle" )
+RETURN
+    SUMX (
+        VALUES ( dim_dpd_group[dpd_group] ),
+        VAR _Group = dim_dpd_group[dpd_group]
+        VAR _Rate =
+            CALCULATE (
+                MAX ( provision_rates[loss_rate] ),
+                provision_rates[dpd_group] = _Group,
+                provision_rates[scenario] = _Scenario
+            )
+        RETURN [Outstanding Low] * _Rate
+    )
+
+Provision High =
+VAR _Scenario = SELECTEDVALUE ( provision_rates[scenario], "middle" )
+RETURN
+    SUMX (
+        VALUES ( dim_dpd_group[dpd_group] ),
+        VAR _Group = dim_dpd_group[dpd_group]
+        VAR _Rate =
+            CALCULATE (
+                MAX ( provision_rates[loss_rate] ),
+                provision_rates[dpd_group] = _Group,
+                provision_rates[scenario] = _Scenario
+            )
+        RETURN [Outstanding High] * _Rate
+    )

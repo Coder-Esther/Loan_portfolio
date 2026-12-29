@@ -14,6 +14,20 @@ def build(con):
         con.execute(sql_file.read_text(encoding="utf-8"))
 
 
+STAR_TABLES = [
+    "dim_date", "dim_snapshot_date", "dim_customer", "dim_product", "dim_loan", "dim_dpd_group",
+    "fact_applications", "fact_loan_snapshots", "fact_loan_ages", "provision_rates",
+]
+
+
+def export_for_power_bi(con):
+    """Save each star schema table as a CSV file in powerbi/data/."""
+    folder = ROOT / "powerbi" / "data"
+    folder.mkdir(parents=True, exist_ok=True)
+    for table in STAR_TABLES:
+        con.execute(f"COPY (SELECT * FROM {table} ORDER BY ALL) TO '{(folder / table).as_posix()}.csv' (HEADER)")
+
+
 if __name__ == "__main__":
     con = duckdb.connect(str(ROOT / "loan_book.duckdb"))
     build(con)
@@ -75,5 +89,8 @@ if __name__ == "__main__":
     print("Collections on the last date: loans, outstanding low, outstanding high")
     for action, loans, low, high in actions:
         print(f"{loans:>3}  {low:>11,.0f}  {high:>11,.0f}  {action}")
+
+    export_for_power_bi(con)
+    print(f"\nSaved {len(STAR_TABLES)} files for Power BI in powerbi/data/")
 
     con.close()

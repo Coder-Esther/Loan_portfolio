@@ -2,6 +2,10 @@
 data/raw/*
 !data/raw/README.md
 
+# Power BI files contain loan-level rows from the raw data, so they stay out too
+powerbi/data/
+*.pbix
+
 # Files our code can rebuild
 *.duckdb
 *.duckdb.wal

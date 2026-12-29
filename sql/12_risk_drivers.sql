@@ -5,29 +5,31 @@
 -- less than 90 loans from 90 people. We therefore calculate how many independent
 -- loans the group is really worth (effective_loans) and use that for the interval.
 
+-- One row per loan with its groups. Also used by the Power BI export.
+CREATE OR REPLACE VIEW loan_facts AS
+SELECT
+    o.loan_id,
+    l.customer_id,
+    o.segment,
+    o.product_category                    AS product,
+    l.investor_id                         AS investor,
+    CASE
+        WHEN l.loan_value <= 1000   THEN '1. up to 1,000'
+        WHEN l.loan_value <= 5000   THEN '2. 1,001 to 5,000'
+        WHEN l.loan_value <= 20000  THEN '3. 5,001 to 20,000'
+        WHEN l.loan_value <= 100000 THEN '4. 20,001 to 100,000'
+        ELSE '5. over 100,000'
+    END                                   AS loan_size,
+    CASE WHEN l.customer_loan_number = 1 THEN 'new' ELSE 'repeat' END AS borrower_type,
+    (o.days_past_due >= 1)::INTEGER       AS is_late,
+    (o.days_past_due > 30)::INTEGER       AS is_over_30
+FROM loan_outcomes AS o
+JOIN loans AS l ON l.loan_id = o.loan_id;
+
+
 CREATE OR REPLACE TABLE risk_drivers AS
 
-WITH loan_facts AS (
-    SELECT
-        o.loan_id,
-        l.customer_id,
-        o.segment,
-        o.product_category                    AS product,
-        l.investor_id                         AS investor,
-        CASE
-            WHEN l.loan_value <= 1000   THEN '1. up to 1,000'
-            WHEN l.loan_value <= 5000   THEN '2. 1,001 to 5,000'
-            WHEN l.loan_value <= 20000  THEN '3. 5,001 to 20,000'
-            WHEN l.loan_value <= 100000 THEN '4. 20,001 to 100,000'
-            ELSE '5. over 100,000'
-        END                                   AS loan_size,
-        CASE WHEN l.customer_loan_number = 1 THEN 'new' ELSE 'repeat' END AS borrower_type,
-        (o.days_past_due >= 1)::INTEGER       AS is_late,
-        (o.days_past_due > 30)::INTEGER       AS is_over_30
-    FROM loan_outcomes AS o
-    JOIN loans AS l ON l.loan_id = o.loan_id
-),
-
+WITH
 -- Show every comparison twice: for all loans, and without retail
 populations AS (
     SELECT 'all loans' AS population, * FROM loan_facts
