@@ -55,4 +55,14 @@ if __name__ == "__main__":
     for segment, loans, rate, rate_by_value, still_open in segments:
         print(f"{segment:<10}  {loans:>5}  {rate:>7.1%}  {rate_by_value:>18.1%}  {still_open:>10}")
 
+    print()
+    par_rows = con.execute("""
+        SELECT as_of_date, period, outstanding_low, outstanding_high, par1_high, par30_low, par30_high, par90_high
+        FROM par WHERE value_basis = 'recorded' AND segment = 'all loans' ORDER BY as_of_date
+    """).fetchall()
+    print("As of       Period   Outstanding low  Outstanding high   PAR1  PAR30 (low, high)  PAR90")
+    for date, period, low, high, par1, par30_low, par30_high, par90 in par_rows:
+        print(f"{date}  {period:<7}  {low:>15,.0f}  {high:>16,.0f}  {par1:>5.1%}"
+              f"  {par30_low:>8.1%} {par30_high:>8.1%}  {par90:>5.1%}")
+
     con.close()
