@@ -36,4 +36,13 @@ if __name__ == "__main__":
     for row_count, total, times_correct, join_used in joins:
         print(f"{row_count:>5} rows  UGX {total:>12,.0f}  x{times_correct:.2f}  {join_used}")
 
+    print()
+    months = con.execute("""
+        SELECT STRFTIME(month, '%b %Y'), applications, loans, approval_rate, COALESCE(value_issued, 0)
+        FROM overview WHERE split_by = 'month' ORDER BY month
+    """).fetchall()
+    print("Month     Applied  Loans  Approved  Value issued (UGX)")
+    for month, applied, loans, rate, value in months:
+        print(f"{month}  {applied:>7}  {loans:>5}  {rate:>8.1%}  {value:>18,.0f}")
+
     con.close()
