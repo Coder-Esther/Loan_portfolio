@@ -1,0 +1,18 @@
+# Raw data: kept out of Git; see data/raw/README.md
+data/raw/*
+!data/raw/README.md
+
+# Files our code can rebuild
+*.duckdb
+*.duckdb.wal
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
