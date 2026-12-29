@@ -45,4 +45,14 @@ if __name__ == "__main__":
     for month, applied, loans, rate, value in months:
         print(f"{month}  {applied:>7}  {loans:>5}  {rate:>8.1%}  {value:>18,.0f}")
 
+    print()
+    segments = con.execute("""
+        SELECT COALESCE(segment, 'all loans'), loans, on_time_rate, on_time_rate_by_value,
+               open_value_repaid + open_value_not_repaid
+        FROM repayment_summary WHERE split_by IN ('total', 'segment') ORDER BY loans DESC
+    """).fetchall()
+    print("Segment     Loans  On time  On time (by value)  Still open")
+    for segment, loans, rate, rate_by_value, still_open in segments:
+        print(f"{segment:<10}  {loans:>5}  {rate:>7.1%}  {rate_by_value:>18.1%}  {still_open:>10}")
+
     con.close()

@@ -4,7 +4,7 @@ How healthy is a digital lender's loan book? This project measures how much is
 overdue, whether it is improving, and which loans drive it. It uses Xente loan
 data from Uganda (amounts in UGX) and is written mostly in SQL with DuckDB.
 
-**Status:** Stage 5 of 12 (portfolio overview) complete. Repayment and risk come next.
+**Status:** Stage 6 of 12 (repayment) complete. Portfolio at risk comes next.
 
 ## Folders
 
