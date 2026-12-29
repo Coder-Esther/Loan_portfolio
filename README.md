@@ -4,13 +4,14 @@ How healthy is a digital lender's loan book? This project measures how much is
 overdue, whether it is improving, and which loans drive it. It uses Xente loan
 data from Uganda (amounts in UGX) and is written mostly in SQL with DuckDB.
 
-**Status:** Stage 9 of 12 (risk drivers) complete. Collections come next.
+**Status:** Stage 10 of 12 (collections) complete. The Power BI export comes next.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `data/raw/` | Original files, not in Git |
+| `assumptions/` | Loss rates you can change |
 | `sql/` | SQL scripts, run in number order |
 | `tests/` | Automated checks |
 | `docs/` | Decisions, cleaning log, data model, definitions and findings |

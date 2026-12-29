@@ -65,4 +65,15 @@ if __name__ == "__main__":
         print(f"{date}  {period:<7}  {low:>15,.0f}  {high:>16,.0f}  {par1:>5.1%}"
               f"  {par30_low:>8.1%} {par30_high:>8.1%}  {par90:>5.1%}")
 
+    print()
+    actions = con.execute("""
+        SELECT suggested_action, COUNT(*), SUM(outstanding_low), SUM(outstanding_high)
+        FROM collections
+        WHERE as_of_date = (SELECT MAX(as_of_date) FROM collections)
+        GROUP BY suggested_action ORDER BY suggested_action
+    """).fetchall()
+    print("Collections on the last date: loans, outstanding low, outstanding high")
+    for action, loans, low, high in actions:
+        print(f"{loans:>3}  {low:>11,.0f}  {high:>11,.0f}  {action}")
+
     con.close()

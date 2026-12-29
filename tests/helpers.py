@@ -21,7 +21,7 @@ def small_book(dates, loans, repayments):
     con.execute("""
         CREATE TABLE loans (
             loan_id VARCHAR, loan_value DOUBLE, issued_at TIMESTAMP, due_at TIMESTAMP,
-            product_category VARCHAR DEFAULT 'airtime'
+            product_category VARCHAR DEFAULT 'airtime', customer_id VARCHAR DEFAULT 'C1'
         )
     """)
     con.execute("""
