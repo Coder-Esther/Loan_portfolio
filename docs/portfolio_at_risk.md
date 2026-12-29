@@ -51,6 +51,9 @@ loans were being repaid.
    dates. PAR30 still showed under 2%, because no retail loan was yet more than 14 days late.
 3. **Outside retail, PAR30 more than doubled in March,** to about 26%. This was not only a shrinking book: the
    value more than 30 days late also rose, from 162,215 / 173,765 to 290,880 / 323,095.
+   **Added in Stage 8:** most of the new late value came from loans issued in January, a month with about twice
+   December's lending. Compared at the same age, January's loans were not repaid worse than December's
+   (see `cohorts.md`). There was more late money, but not a weaker group of loans.
 
 ## Low against high balance
 
