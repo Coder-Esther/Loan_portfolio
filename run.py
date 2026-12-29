@@ -24,5 +24,16 @@ if __name__ == "__main__":
     for check_no, result, found, check_name in checks:
         print(f"{check_no:>2}  {result:<6}  {found:>5}  {check_name}")
 
-    print("\nRows in clean_rows:", con.execute("SELECT COUNT(*) FROM clean_rows").fetchall()[0][0])
+    print()
+    for table in ["customers", "applications", "loans", "repayments"]:
+        row_count = con.execute(f"SELECT COUNT(*) FROM {table}").fetchall()[0][0]
+        print(f"{row_count:>5}  rows in {table}")
+
+    print()
+    joins = con.execute(
+        "SELECT row_count, total_loan_value, times_correct, join_used FROM join_checks ORDER BY step"
+    ).fetchall()
+    for row_count, total, times_correct, join_used in joins:
+        print(f"{row_count:>5} rows  UGX {total:>12,.0f}  x{times_correct:.2f}  {join_used}")
+
     con.close()

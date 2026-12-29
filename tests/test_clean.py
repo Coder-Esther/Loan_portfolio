@@ -1,17 +1,8 @@
 """Check that cleaning removes only what we intended."""
 
 import duckdb
-import pytest
 
-from run import ROOT, build
-
-
-@pytest.fixture(scope="module")
-def con():
-    """The full database, built in memory from the real data."""
-    connection = duckdb.connect()
-    build(connection)
-    return connection
+from run import ROOT
 
 
 def one_value(con, sql):
